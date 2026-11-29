@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世界史：イスラム世界の歴史と変遷 インタラクティブ地図アプリ</title>
+<style>
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-alt: #eef2f7;
+  --navy: #1b365d;
+  --navy-light: #2b4c7e;
+  --accent: #d96b27;
+  --accent-soft: #fff3eb;
+  --teal: #1d7a74;
+  --teal-soft: #e6f4f3;
+  --danger: #c0392b;
+  --danger-soft: #fdecea;
+  --text: #1e293b;
+  --muted: #5a6a82;
+  --border: #d5dde8;
+  --radius: 10px;
+  --shadow: 0 2px 8px rgba(27, 54, 93, 0.08);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.65;
+}
+header {
+  background: var(--navy);
+  color: #fff;
+  padding: 20px 24px 16px;
+  border-bottom: 4px solid var(--accent);
+}
+header .meta { font-size: 0.85rem; opacity: 0.85; letter-spacing: 0.04em; }
+header h1 { margin: 4px 0 4px; font-size: 1.48rem; font-weight: 700; }
+header p { margin: 0; font-size: 0.92rem; opacity: 0.9; }
+.tabs {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  background: var(--surface); padding: 10px 20px;
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 20;
+}
+.tab-btn {
+  border: 1px solid var(--border); background: var(--surface-alt); color: var(--navy);
+  padding: 9px 15px; border-radius: 8px; cursor: pointer;
+  font-size: 0.9rem; font-weight: 600; transition: all 0.15s ease;
+}
+.tab-btn:hover { background: #e1e8f2; }
+.tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+main { max-width: 1120px; margin: 20px auto 48px; padding: 0 18px; }
+.panel { display: none; }
+.panel.active { display: block; }
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 18px 22px; margin-bottom: 18px;
+  box-shadow: var(--shadow);
+}
+.card h2 {
+  margin: 0 0 10px; font-size: 1.18rem; color: var(--navy);
+  border-left: 4px solid var(--accent); padding-left: 10px;
+}
+.card h3 { margin: 14px 0 8px; font-size: 1.02rem; color: var(--navy-light); }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--navy); background: var(--navy); color: #fff;
+  padding: 7px 13px; border-radius: 7px; cursor: pointer;
+  font-size: 0.86rem; font-weight: 600; transition: all 0.15s;
+}
+.btn:hover { background: var(--navy-light); }
+.btn.secondary { background: var(--surface); color: var(--navy); }
+.btn.secondary:hover { background: var(--surface-alt); }
+.btn.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.teal { background: var(--teal); border-color: var(--teal); color: #fff; }
+.btn.active-mode { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.callout {
+  background: var(--surface-alt); border-left: 4px solid var(--navy);
+  padding: 12px 15px; border-radius: 0 8px 8px 0; margin: 10px 0; font-size: 0.92rem;
+}
+.callout.accent { background: var(--accent-soft); border-left-color: var(--accent); }
+.callout.teal { background: var(--teal-soft); border-left-color: var(--teal); }
+.callout.danger { background: var(--danger-soft); border-left-color: var(--danger); }
+.badge {
+  display: inline-block; padding: 2px 9px; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 700; background: var(--surface-alt);
+  color: var(--navy); border: 1px solid var(--border);
+}
+.badge.accent { background: var(--accent-soft); color: var(--accent); border-color: #f3c6a7; }
+.badge.teal { background: var(--teal-soft); color: var(--teal); border-color: #a9dad6; }
+.map-wrap {
+  background: #dcebf7;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+}
+.terr-path {
+  cursor: pointer;
+  transition: fill-opacity 0.2s, stroke-width 0.2s;
+}
+.terr-path:hover { fill-opacity: 0.78 !important; stroke-width: 2.5 !important; }
+.city-dot { cursor: pointer; }
+.city-dot:hover circle { r: 6.5; }
+.legend-item {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border);
+  background: #fff; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+}
+.legend-swatch { width: 13px; height: 13px; border-radius: 3px; display: inline-block; }
+.slider-row { margin: 10px 0 6px; }
+input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+.tree-card {
+  border: 1.5px solid var(--border); border-radius: 9px; padding: 12px 14px;
+  background: #fff; cursor: pointer; transition: all 0.15s;
+}
+.tree-card:hover { border-color: var(--navy); background: var(--surface-alt); }
+.tree-card.active { border-color: var(--accent); background: var(--accent-soft); }
+.quiz-box {
+  border: 1px solid var(--border); border-radius: 8px; padding: 13px 15px;
+  margin-bottom: 10px; background: #fff;
+}
+.small { font-size: 0.84rem; color: var(--muted); }
+footer {
+  text-align: center; padding: 16px; color: var(--muted);
+  font-size: 0.82rem; border-top: 1px solid var(--border); background: var(--surface);
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="meta">世界史ビジュアル学習アプリ ／ 完全スタンドアローン HTML（オフライン動作）</div>
+  <h1>イスラム世界の歴史と変遷：インタラクティブ世界地図</h1>
+  <p>610年のメッカから現代の約20億人まで。タイムラインを動かしながら領土・王朝・交易路・文化の広がりを俯瞰する</p>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab-btn active" onclick="openTab('t1', this)">1. 歴史地図タイムライン（610年〜現代）</button>
+  <button class="tab-btn" onclick="openTab('t2', this)">2. 王朝の系譜＆宗派マップ</button>
+  <button class="tab-btn" onclick="openTab('t3', this)">3. 交易・知恵の館・文化の広がり</button>
+  <button class="tab-btn" onclick="openTab('t4', this)">4. 世界史 確認クイズ（5問）</button>
+</nav>
+
+<main>
+  <!-- TAB 1: INTERACTIVE WORLD MAP -->
+  <section id="t1" class="panel active">
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <span class="badge accent" id="era-year">610〜661年</span>
+          <h2 id="era-title" style="display:inline;margin-left:8px;border:none;padding:0;">① イスラム誕生と正統カリフ時代</h2>
+        </div>
+        <div class="btn-row" style="margin:0;">
+          <button class="btn secondary" onclick="stepEra(-1)">◀ 前の時代</button>
+          <button class="btn accent" id="play-btn" onclick="togglePlay()">▶ 自動再生</button>
+          <button class="btn secondary" onclick="stepEra(1)">次の時代 ▶</button>
+        </div>
+      </div>
+      <div class="small" id="era-subtitle" style="margin-top:4px;font-weight:600;color:var(--navy-light);"></div>
+
+      <div class="slider-row">
+        <input type="range" id="era-slider" min="0" max="7" step="1" value="0" oninput="setEra(+this.value)">
+      </div>
+      <div class="btn-row" id="era-quick-btns"></div>
+
+      <div class="map-wrap" style="margin-top:10px;">
+        <svg id="world-svg" viewBox="0 0 750 350" width="100%" style="display:block;">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+            </marker>
+          </defs>
+          <!-- Ocean -->
+          <rect width="750" height="350" fill="#d8eaf8"/>
+          <!-- Graticule -->
+          <g stroke="#c2dcf0" stroke-width="0.7" stroke-dasharray="3 3">
+            <line x1="0" y1="90" x2="750" y2="90"/>
+            <line x1="0" y1="190" x2="750" y2="190"/>
+            <line x1="0" y1="290" x2="750" y2="290"/>
+            <line x1="90" y1="0" x2="90" y2="350"/>
+            <line x1="290" y1="0" x2="290" y2="350"/>
+            <line x1="490" y1="0" x2="490" y2="350"/>
+            <line x1="690" y1="0" x2="690" y2="350"/>
+          </g>
+          <!-- Base Land -->
+          <g id="layer-land"></g>
+          <!-- Inland Seas -->
+          <g id="layer-seas"></g>
+          <!-- Subtle Region Labels -->
+          <g font-size="9.5" fill="#7c8ea3" font-weight="700" opacity="0.75" pointer-events="none">
+            <text x="140" y="70">ヨーロッパ</text>
+            <text x="155" y="235">アフリカ</text>
+            <text x="410" y="75">中央アジア</text>
+            <text x="465" y="195">インド</text>
+            <text x="585" y="120">中国</text>
+            <text x="575" y="275">東南アジア</text>
+          </g>
+          <!-- Dynamic Territories -->
+          <g id="layer-territories"></g>
+          <!-- Optional Trade Routes -->
+          <g id="layer-trades" style="display:none;"></g>
+          <!-- Expansion Arrows -->
+          <g id="layer-arrows"></g>
+          <!-- Capital Cities -->
+          <g id="layer-cities"></g>
+        </svg>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;">
+        <div id="map-legend" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+        <div class="btn-row" style="margin:0;">
+          <button class="btn secondary" id="trade-btn" onclick="toggleTrades()">⛵ 交易路を重ねて表示：OFF</button>
+        </div>
+      </div>
+
+      <div id="map-click-detail" class="callout teal" style="margin-top:10px;">
+        地図上の<strong>領土エリア</strong>や<strong>赤い都市ピン</strong>をクリックすると、その王朝や都市の詳しい解説が表示されます。
+      </div>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="callout" style="margin:0;">
+          <strong>この時代の流れ</strong>
+          <p id="era-summary" style="margin:6px 0 0;"></p>
+        </div>
+        <div class="callout accent" style="margin:0;">
+          <strong>押さえるべきポイント</strong>
+          <ul id="era-points" style="margin:6px 0 0;padding-left:18px;font-size:0.9rem;"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: DYNASTY & SECT TREE -->
+  <section id="t2" class="panel">
+    <div class="card">
+      <h2>イスラム王朝の系譜と「スンナ派 vs シーア派」の分岐</h2>
+      <p>イスラム史で最も混乱しやすい「カリフの継承」と「各王朝のつながり」を整理しました。気になるカードをクリックして詳細を確認しましょう。</p>
+      <div class="grid-3" id="dyn-grid"></div>
+      <div id="dyn-detail" class="callout accent" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="card">
+      <h3>スンナ派とシーア派のちがい（基本整理）</h3>
+      <div class="grid-2">
+        <div class="callout" style="margin:0;">
+          <strong>スンナ派（現代の約85〜90%）</strong><br>
+          ムハンマドの言行（スンナ）を重視。カリフは血統に限らず「共同体の合意」で選ばれるとする立場。正統カリフ4代すべてを認め、ウマイヤ朝・アッバース朝・オスマン帝国・ムガル帝国などが該当。
+        </div>
+        <div class="callout teal" style="margin:0;">
+          <strong>シーア派（現代の約10〜15%）</strong><br>
+          ムハンマドのいとこで娘婿の第4代カリフ・アリーとその子孫（イマーム）だけが正統な指導者とする立場。ファーティマ朝・ブワイフ朝・サファヴィー朝（現在のイラン）などが代表。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: TRADE & SCIENCE -->
+  <section id="t3" class="panel">
+    <div class="card">
+      <h2>なぜ世界中に広まったのか？「軍事」だけではない3つの原動力</h2>
+      <p>イスラム世界が1400年かけてアジア・アフリカ・欧州にまで広がった背景には、3つの大きな仕組みがあります。</p>
+      <div class="btn-row">
+        <button class="btn active-mode" id="dr-0" onclick="setDriver(0)">① 商業と交易ネットワーク</button>
+        <button class="btn secondary" id="dr-1" onclick="setDriver(1)">② 「知恵の館」と知の連鎖</button>
+        <button class="btn secondary" id="dr-2" onclick="setDriver(2)">③ 信仰の寛容さと制度（ジズヤ・スーフィズム）</button>
+      </div>
+      <div id="driver-box" class="callout teal"></div>
+    </div>
+
+    <div class="card">
+      <h3>ヨーロッパ・ルネサンスへつながった「知のバトンリレー」</h3>
+      <div class="grid-3">
+        <div class="callout" style="margin:0;"><strong>1. 古代ギリシャ・インド</strong><br>アリストテレス哲学、エウクレイデス幾何学、インドのゼロと十進法。</div>
+        <div class="callout accent" style="margin:0;"><strong>2. イスラム黄金時代</strong><br>バグダード「知恵の館」でアラビア語へ翻訳し、代数学（アルジェブラ）・光学・医学を独自発展。</div>
+        <div class="callout teal" style="margin:0;"><strong>3. 中世ヨーロッパへ</strong><br>イベリア半島（トレド）やシチリアを通じてラテン語へ再翻訳され、ルネサンスと科学革命の土台に。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: QUIZ -->
+  <section id="t4" class="panel">
+    <div class="card">
+      <h2>地図と流れの確認クイズ（全5問）</h2>
+      <p class="small">地図タイムラインで見た地理と歴史の因果関係を確かめましょう。</p>
+      <div id="quiz-area"></div>
+    </div>
+  </section>
+</main>
+
+<footer>世界史：イスラム世界の歴史と変遷 インタラクティブ地図アプリ ／ 完全スタンドアローン HTML</footer>
+
+<script>
+const LAND = {"eurasia": "M 42.5,105 L 45,75 L 80,73.0 L 67.5,48.5 L 100,35 L 132.5,20 L 140,2.5 L 152.5,10 L 160,20 L 195,12.5 L 230,-7.5 L 390,-10 L 750,-10 L 750,90 L 725,115 L 700,105 L 695,135 L 680,170 L 640,190 L 630,230 L 610,240 L 592.5,222.5 L 609.0,283.5 L 590,262.5 L 580,210 L 550,180 L 530,180 L 490,225 L 477.5,249.5 L 455,195 L 430,172.5 L 400,165 L 372.5,155 L 340,140 L 330,142.5 L 345,160 L 370,162.5 L 387.5,177.5 L 355,207.5 L 315,226.0 L 306.5,227.0 L 285,182.5 L 264.0,142.5 L 252.5,134.0 L 267.5,125 L 270,106.0 L 240,107.5 L 222.5,97.5 L 235,84.0 L 270,80 L 297.5,82.5 L 290,70 L 265,62.5 L 240,60 L 230,84.0 L 207.5,100 L 200,107.5 L 190,90 L 160,62.5 L 152.5,70 L 170,87.5 L 180,90 L 169.0,100 L 150,80 L 135,68.0 L 115,73.5 L 105,78.0 L 87.5,97.5 L 62.5,110 Z", "africa": "M 62.5,111.0 L 85,111.5 L 142.5,105 L 145,125 L 165,130 L 190,127.5 L 215,132.5 L 251.5,134.0 L 260,152.5 L 282.5,200 L 305,227.5 L 346.0,231.0 L 315,280 L 290,315 L 292.5,355 L 150,355 L 135,295 L 135,270 L 100,258.5 L 50,267.5 L 22.5,245 L 2.5,216.5 L 10,185 L 25,150 L 42.5,135 Z", "britain": "M 62.5,40 L 97.5,35 L 97.5,25 L 80,2.5 L 62.5,5 L 67.5,32.5 Z", "sicily": "M 152.5,101.0 L 168.0,99.0 L 165.5,106.5 Z", "sardinia": "M 131.5,95 L 138.5,84.5 L 138.0,94.5 Z", "cyprus": "M 251.5,115 L 262.5,112.0 L 257.5,116.5 Z", "srilanka": "M 489.0,242.5 L 499.0,252.5 L 492.5,260.0 L 488.5,251.0 Z", "sumatra": "M 566.5,262.5 L 619.0,319.0 L 610,320 L 565,270 Z", "java": "M 617.5,321.0 L 662.0,331.0 L 661.0,333.5 L 617.5,324.0 Z", "borneo": "M 635,282.5 L 677.5,256.0 L 684.0,285.0 L 670,309.0 L 642.5,306.0 Z", "sulawesi": "M 685,315 L 715,282.5 L 702.5,312.5 Z", "philippines": "M 690,197.5 L 720,255 L 700,252.5 L 690,217.5 Z", "japan": "M 740,132.5 L 750,117.5 L 750,125 Z"};
+const SEAS = {"caspian": "M 325,57.5 L 355,62.5 L 360,90 L 357.5,105 L 337.5,102.5 L 332.5,85 L 322.5,67.5 Z", "aral": "M 382.5,59.0 L 397.5,60 L 395,71.0 L 381.5,69.0 Z"};
+const ROUTES = [{"name": "シルクロード（陸上交易路）", "color": "#b45309", "d": "M 635,120 L 515,85 L 424.5,91.5 L 348.5,126.5 L 312.0,123.5 L 271.5,122.5 L 235.0,85.0"}, {"name": "インド洋海域ネットワーク（ダウ船・季節風）", "color": "#0284c7", "d": "M 246.0,140.0 L 289.0,183.0 L 315,226.0 L 380,180 L 454.0,195.0 L 490,255 L 601.0,279.0 L 655,180"}, {"name": "サハラ縦断交易路（金と塩の道）", "color": "#ca8a04", "d": "M 75.0,206.0 L 60,160 L 50.0,132.0 L 140,106.0 L 246.0,140.0"}];
+const ERAS = [{"id": 0, "year": "610〜661年", "title": "① イスラム誕生と正統カリフ時代", "subtitle": "アラビア半島から一気に中東・北アフリカ・ペルシアへ拡大", "summary": "610年頃、メッカの商人ムハンマドが神の啓示を受けイスラム教が誕生。622年のヒジュラ（聖遷）を経てメディナに共同体（ウンマ）を築きました。死後は選挙で選ばれた4人の「正統カリフ」のもと、ササン朝ペルシアを滅ぼし、ビザンツ帝国からシリア・エジプトを奪取して急速に拡大しました。", "key_points": ["622年 ヒジュラ（イスラム暦元年）：メディナに宗教・政治共同体（ウンマ）を樹立", "正統カリフ4代（アブー＝バクル、ウマル、ウスマーン、アリー）による大征服", "ジズヤ（人頭税）を納めればユダヤ教徒・キリスト教徒の信仰を容認（啓典の民）", "第4代アリー暗殺（661年）を機に、スンナ派とシーア派の分裂の芽が生まれる"], "territories": [{"name": "ムハンマド時代のイスラム共同体（〜632年）", "color": "#1d7a74", "info": "メッカ・メディナを中心にアラビア半島を統一。商業ネットワークと部族連合を統合した。", "d": "M 265,145 L 300,145 L 335,150 L 370,165 L 385,180 L 355,210 L 315,225 L 305,225 L 285,185 Z"}, {"name": "正統カリフ時代の拡大領域（632〜661年）", "color": "#2b7a78", "info": "シリア・エジプト・メソポタミア・イラン高原（旧ササン朝）を一気に支配下に収めた。", "d": "M 165,130 L 215,132.5 L 252.5,134.0 L 270,105 L 310,100 L 340,102.5 L 380,100 L 410,120 L 400,162.5 L 370,155 L 340,140 L 300,145 L 265,145 L 252.5,175 L 210,170 L 170,155 Z"}], "cities": [{"name": "メッカ", "x": 289.0, "y": 183.0, "note": "イスラム教最大の聖地（カアバ神殿）"}, {"name": "メディナ", "x": 288.0, "y": 167.5, "note": "622年ヒジュラの先。最初の共同体拠点"}, {"name": "ダマスクス", "x": 271.5, "y": 122.5, "note": "635年征服。シリアの重要拠点"}, {"name": "エルサレム", "x": 266.0, "y": 131.0, "note": "638年無血開城。イスラム第3の聖地"}], "arrows": ["M 289.0,180 L 271.5,122.5", "M 289.0,180 L 246.0,140.0", "M 289.0,180 L 325,130 L 370,125"]}, {"id": 1, "year": "661〜750年", "title": "② ウマイヤ朝：大西洋からインダス川まで", "subtitle": "ダマスクスを都に、史上空前の大帝国へ（アラブ人中心の支配）", "summary": "シリア総督ムアーウィヤがカリフ位を世襲化し、ダマスクスを都とするウマイヤ朝を建国。西は北アフリカを越えてイベリア半島（西ゴート王国を滅ぼす）まで、東は中央アジアとインダス川流域まで拡大しました。ただしアラブ人優遇政策に対する非アラブ改宗者（マワーリー）の不満が高まります。", "key_points": ["カリフの世襲制が始まり、首都をアラビア半島からシリアのダマスクスへ移転", "711年 イベリア半島へ進出（ジブラルタルの名は将軍ターリクに由来）", "732年 トゥール・ポワティエ間の戦いでフランク王国に敗れ、西欧進出はピレネー山脈まで", "アラブ人特権への不満から、イラン系ムスリムらがアッバース革命を起こし滅亡"], "territories": [{"name": "ウマイヤ朝の最大領域（661〜750年）", "color": "#d96b27", "info": "イベリア半島・北アフリカ・中東・ペルシア・中央アジア・インダス流域にまたがる大帝国。", "d": "M 45,105 L 47.5,77.5 L 85,76.0 L 105,78.0 L 87.5,97.5 L 62.5,110 L 142.5,105 L 215,132.5 L 252.5,134.0 L 270,105 L 305,85 L 330,90 L 380,85 L 430,85 L 450,105 L 445,160 L 420,165 L 370,155 L 385,180 L 315,225 L 280,180 L 255,175 L 200,175 L 115,150 L 50,145 L 42.5,130 Z"}], "cities": [{"name": "ダマスクス（首都）", "x": 271.5, "y": 122.5, "note": "ウマイヤ朝の首都。ウマイヤ・モスク建設"}, {"name": "コルドバ", "x": 66.0, "y": 100.5, "note": "イベリア半島（アル＝アンダルス）の拠点"}, {"name": "サマルカンド", "x": 424.5, "y": 91.5, "note": "中央アジア征服の拠点・シルクロードの要衝"}, {"name": "メッカ", "x": 289.0, "y": 183.0, "note": "巡礼の中心地"}], "arrows": ["M 271.5,122.5 L 140,115 L 65,107.5 L 75,85", "M 271.5,122.5 L 360,110 L 425,92.5", "M 360,110 L 435,150"]}, {"id": 2, "year": "750〜1055年", "title": "③ アッバース朝とイスラム黄金時代・3カリフ並立", "subtitle": "バグダードで花開く科学と商業、そして「多極化するイスラム世界」", "summary": "750年、非アラブ人ムスリムの支持を得てアッバース朝が成立。新都バグダードは人口100万を誇る世界都市となり、「知恵の館」でギリシャ哲学・数学・医学が翻訳・発展しました。一方10世紀にはイベリアの後ウマイヤ朝、エジプトのファーティマ朝（シーア派）がそれぞれカリフを名乗り、3カリフ並立時代に入ります。", "key_points": ["751年 タラス河畔の戦いで唐に勝利 → 製紙法がイスラム世界へ伝わり書物文化が爆発", "人種を問わず全ムスリム平等の「イスラム帝国」へ転換（イラン系官僚が活躍）", "バグダードの「知恵の館」：代数学（アル＝フワーリズミー）や医学が世界最高峰に", "10世紀：アッバース朝・後ウマイヤ朝・ファーティマ朝が並立し、政治的には多極化"], "territories": [{"name": "アッバース朝（バグダード／スンナ派）", "color": "#1b365d", "info": "メソポタミア・ペルシア・アラビア・中央アジアを軸に「イスラム黄金時代」を牽引。", "d": "M 265,105 L 315,90 L 360,95 L 420,85 L 445,110 L 415,162.5 L 370,155 L 385,180 L 315,225 L 280,180 L 265,140 Z"}, {"name": "ファーティマ朝（カイロ／シーア派）", "color": "#1d7a74", "info": "909年北アフリカに成立、969年エジプトへ移りカイロを建設。アズハル学院を設立。", "d": "M 65,115 L 142.5,105 L 215,132.5 L 252.5,134.0 L 267.5,125 L 260,170 L 210,170 L 130,150 L 65,140 Z"}, {"name": "後ウマイヤ朝（コルドバ／スンナ派）", "color": "#d96b27", "info": "ウマイヤ朝の生き残りが756年に建国。コルドバは欧州最大の学術・文化都市として繁栄。", "d": "M 45,105 L 47.5,82.5 L 97.5,82.5 L 87.5,97.5 L 62.5,110 Z"}], "cities": [{"name": "バグダード（アッバース朝）", "x": 312.0, "y": 123.5, "note": "762年建設の円城都市。「知恵の館」で学術の頂点"}, {"name": "カイロ（ファーティマ朝）", "x": 246.0, "y": 140.0, "note": "紅海・地中海交易の結節点。シーア派の拠点"}, {"name": "コルドバ（後ウマイヤ朝）", "x": 66.0, "y": 100.5, "note": "欧州へイスラム科学・哲学を伝える窓口"}, {"name": "タラス", "x": 447.0, "y": 75.5, "note": "751年タラス河畔の戦い。製紙法伝来の地"}], "arrows": ["M 465,85 L 425,91.5 L 312.0,123.5", "M 312.0,123.5 L 246.0,140.0 L 66.0,100.5"]}, {"id": 3, "year": "1055〜1258年", "title": "④ トルコ系王朝の台頭・十字軍・アイユーブ朝", "subtitle": "軍事の主役がアラブからトルコへ。西欧との衝突と交流", "summary": "中央アジアからイスラム化したトルコ系遊牧民（セルジューク朝）が西進し、1055年にバグダードへ入城。アッバース朝カリフから世俗の支配者「スルタン」の称号を得ます。ビザンツ帝国を圧迫したことが西欧の「十字軍」を招き、対抗したクルド人英雄サラディン（アイユーブ朝）がエルサレムを奪回しました。", "key_points": ["1055年 セルジューク朝がバグダード入城：宗教的権威（カリフ）と世俗権力（スルタン）の分離", "1071年 マンジケルトの戦いでビザンツ帝国に勝利 → アナトリアのトルコ化が始まる", "1096年〜 十字軍の遠征：戦火の一方で、イスラムの科学・商業・文化が西欧へ大量流入", "1187年 サラディン（アイユーブ朝）がエルサレムを奪回"], "territories": [{"name": "セルジューク朝（トルコ系・スンナ派）", "color": "#2b4c7e", "info": "イランからイラク・アナトリアまでを支配。イクター制（軍事封土制）を確立した。", "d": "M 235,95 L 270,85 L 315,90 L 380,85 L 430,90 L 420,160 L 370,155 L 330,142.5 L 270,107.5 L 240,107.5 Z"}, {"name": "アイユーブ朝（サラディン／エジプト・シリア）", "color": "#1d7a74", "info": "ファーティマ朝を倒してスンナ派を復活させ、十字軍からエルサレムを奪回した。", "d": "M 200,132.5 L 252.5,134.0 L 275,107.5 L 295,115 L 290,185 L 260,180 L 210,170 Z"}, {"name": "ムラービト朝・ムワッヒド朝（西アフリカ〜イベリア）", "color": "#d96b27", "info": "ベルベル系イスラム王朝。サハラ交易とイベリア半島南部（アル＝アンダルス）を支配。", "d": "M 45,105 L 70,90 L 85,100 L 135,105 L 140,135 L 50,180 L 15,180 L 40,135 Z"}], "cities": [{"name": "バグダード", "x": 312.0, "y": 123.5, "note": "1055年セルジューク朝入城。スルタン制の成立"}, {"name": "エルサレム", "x": 266.0, "y": 131.0, "note": "1099年十字軍占領 → 1187年サラディン奪回"}, {"name": "カイロ", "x": 246.0, "y": 140.0, "note": "アイユーブ朝の本拠地"}, {"name": "マラケシュ", "x": 50.0, "y": 132.0, "note": "北アフリカ・ベルベル系王朝の首都"}], "arrows": ["M 410,80 L 350,105 L 312.0,123.5 L 255,95", "M 150,70 L 210,95 L 266.0,131.0"]}, {"id": 4, "year": "1258〜1500年", "title": "⑤ モンゴル襲来とイスラム世界のさらなる拡大", "subtitle": "バグダード陥落の衝撃を越え、インド・西アフリカ・東南アジアへ", "summary": "1258年、モンゴル軍（フラグ）がバグダードを攻略しアッバース朝が滅亡します。しかし征服者モンゴル自身（イル＝ハン国やティムール朝）がイスラムへ改宗し、さらにエジプトのマムルーク朝がモンゴル軍を撃退。同時期にデリー＝スルタン朝（インド）、マリ帝国（西アフリカ）、マラッカ王国（東南アジア）へとイスラム世界はかえって大きく広がりました。", "key_points": ["1258年 バグダード陥落（アッバース朝滅亡）→ 生存カリフはエジプトのマムルーク朝が保護", "モンゴル系王朝（イル＝ハン国など）がイスラム化 → ユーラシア東西交易網と融合", "14世紀 イブン＝バットゥータの大旅行：モロッコから中国・マリまでイスラム圏を横断", "インド（デリー＝スルタン朝）、西アフリカ（マリ帝国・トンブクトゥ）、東南アジア（マラッカ）へ拡大"], "territories": [{"name": "イル＝ハン国 → ティムール朝（イラン・中央アジア）", "color": "#7e22ce", "info": "モンゴル系支配者がイスラムへ改宗。サマルカンドを中心にペルシア＝イスラム文化が花開いた。", "d": "M 280,90 L 335,85 L 400,75 L 455,85 L 440,130 L 400,162.5 L 340,140 L 290,110 Z"}, {"name": "マムルーク朝（エジプト・シリア）", "color": "#1d7a74", "info": "奴隷軍人（マムルーク）の王朝。1260年アイン＝ジャールートの戦いでモンゴル軍を撃退。", "d": "M 210,132.5 L 252.5,134.0 L 275,106.0 L 285,125 L 290,190 L 255,180 L 210,170 Z"}, {"name": "デリー＝スルタン朝（北インド）", "color": "#d96b27", "info": "1206年成立。インドに本格的なイスラム政権が定着し、のちのムガル帝国の土台となる。", "d": "M 430,125 L 480,130 L 530,165 L 515,190 L 460,200 L 430,170 Z"}, {"name": "マリ帝国（西アフリカ）", "color": "#b45309", "info": "サハラ縦断の金・塩交易で繁栄。マンサ＝ムーサのメッカ巡礼やトンブクトゥの大学で有名。", "d": "M 10,210 L 65,195 L 110,205 L 105,235 L 35,240 L 10,230 Z"}, {"name": "マラッカ王国（東南アジア海域）", "color": "#0284c7", "info": "15世紀にイスラム化し、香辛料貿易を通じてマレー半島・インドネシア各地へイスラムが伝播。", "d": "M 570,265 L 610,260 L 620,315 L 595,305 L 565,275 Z"}], "cities": [{"name": "サマルカンド（ティムール朝）", "x": 424.5, "y": 91.5, "note": "青の都。ティムール帝国の壮麗な首都"}, {"name": "カイロ（マムルーク朝）", "x": 246.0, "y": 140.0, "note": "モンゴル撃退後のイスラム世界の中心"}, {"name": "デリー", "x": 476.0, "y": 147.0, "note": "北インド・イスラム政権の都"}, {"name": "トンブクトゥ（マリ帝国）", "x": 75.0, "y": 206.0, "note": "サハラ交易とイスラム学問の都"}, {"name": "マラッカ", "x": 601.0, "y": 279.0, "note": "東南アジアのイスラム化と香辛料貿易の拠点"}], "arrows": ["M 515,65 L 425,90 L 312.0,123.5", "M 289.0,183.0 L 450,200 L 601.0,279.0", "M 75.0,206.0 L 150,160 L 246.0,140.0"]}, {"id": 5, "year": "1500〜1750年", "title": "⑥ 三大イスラム帝国（火薬帝国）の黄金期", "subtitle": "オスマン帝国・サファヴィー朝・ムガル帝国が世界史をリード", "summary": "16〜17世紀、火砲（火薬兵器）と高度な官僚制を備えた3つの巨大イスラム帝国がユーラシアの中央部を覆いました。地中海とバルカンを制したオスマン帝国（スンナ派）、イランにシーア派を定着させたサファヴィー朝、タージ＝マハルに象徴されるインドのムガル帝国です。", "key_points": ["オスマン帝国（都イスタンブル）：1453年ビザンツ帝国を滅ぼし、スレイマン1世期に最盛期（ウィーン包囲）", "サファヴィー朝（都イスファハーン）：十二イマーム派（シーア派）を国教化 → 現在のイランの原型", "ムガル帝国（都デリー・アグラ）：アクバルの宗教融和策、シャー＝ジャハーンのタージ＝マハル建設", "同時期に東南アジア（インドネシア・マレーシア）でもイスラム教が広く定着"], "territories": [{"name": "オスマン帝国（スンナ派／イスタンブル）", "color": "#c0392b", "info": "バルカン半島・アナトリア・シリア・エジプト・メソポタミア・北アフリカ沿岸を支配した大帝国。", "d": "M 175,60 L 215,60 L 245,60 L 290,80 L 310,100 L 330,140 L 305,220 L 280,180 L 255,180 L 210,145 L 140,125 L 90,115 L 90,106.0 L 142.5,105 L 190,125 L 250,132.5 L 240,107.5 L 205,100 L 170,70 Z"}, {"name": "サファヴィー朝（シーア派／イスファハーン）", "color": "#1d7a74", "info": "1501年成立。イラン高原を統一しシーア派を国教とした。「イスファハーンは世界の半分」と称された。", "d": "M 310,95 L 340,85 L 390,95 L 420,115 L 405,162.5 L 370,155 L 330,140 L 315,120 Z"}, {"name": "ムガル帝国（スンナ派／デリー・アグラ）", "color": "#d96b27", "info": "1526年バーブルが建国。インド亜大陸のほぼ全域を統一し、ヒンドゥー文化とイスラム文化が融合。", "d": "M 425,115 L 480,120 L 540,160 L 520,195 L 485,230 L 460,215 L 435,175 L 415,145 Z"}], "cities": [{"name": "イスタンブル（オスマン）", "x": 235.0, "y": 85.0, "note": "旧コンスタンティノープル。東西文明の交差点"}, {"name": "イスファハーン（サファヴィー）", "x": 348.5, "y": 126.5, "note": "「世界の半分」と讃えられたペルシアの古都"}, {"name": "デリー／アグラ（ムガル）", "x": 477.5, "y": 151.0, "note": "タージ＝マハルなどインド＝イスラム建築の粋"}], "arrows": ["M 235.0,85.0 L 172.0,49.0", "M 348.5,126.5 L 477.5,151.0"]}, {"id": 6, "year": "19世紀〜20世紀前半", "title": "⑦ 欧米列強の進出・近代化改革・国民国家の誕生", "subtitle": "三大帝国の衰退と、植民地支配に対する改革・独立運動", "summary": "産業革命を遂げた欧米列強が中東・インド・東南アジアへ進出し、ムガル帝国はイギリス領インドへ（1858年）、オスマン帝国も第一次世界大戦後に解体されました（1922年）。中東では英仏による国境線引き（サイクス＝ピコ協定）が現代の紛争の火種となる一方、トルコ共和国など独自の近代化も進みます。", "key_points": ["1858年 ムガル帝国滅亡 → インド大反乱を経てイギリスの直接統治へ", "オスマン帝国のタンジマート改革、エジプトのムハンマド＝アリーによる近代化", "1922年 オスマン帝国滅亡・1924年 カリフ制廃止（ムスタファ＝ケマルによるトルコ共和国建国）", "1947年 インド・パキスタン分離独立、1945年 インドネシア独立など新たな国民国家が続々誕生"], "territories": [{"name": "トルコ共和国（1923年〜・世俗化改革）", "color": "#c0392b", "info": "ケマル＝アタテュルクがカリフ制を廃止し、文字のローマ字化など徹底した近代化を推進。", "d": "M 222.5,97.5 L 235,84.0 L 297.5,82.5 L 310,100 L 270,106.0 L 240,107.5 Z"}, {"name": "英仏委任統治・保護領化が進んだ中東・北アフリカ", "color": "#64748b", "info": "サイクス＝ピコ協定などの列強の利害で直線的な国境が引かれ、現在のアラブ諸国の枠組みが形成。", "d": "M 45,125 L 140,105 L 252.5,134.0 L 270,106.0 L 325,110 L 330,142.5 L 305,225 L 280,180 L 250,180 L 140,170 L 40,155 Z"}, {"name": "英領インド（のちパキスタン・バングラデシュ分離）", "color": "#b45309", "info": "1947年の分離独立により、ムスリム多数のパキスタン（のちバングラデシュも独立）が誕生。", "d": "M 425,120 L 480,125 L 540,165 L 490,240 L 455,195 L 425,165 Z"}], "cities": [{"name": "アンカラ（トルコ新首都）", "x": 254.5, "y": 90.5, "note": "1923年トルコ共和国の新首都"}, {"name": "スエズ運河", "x": 252.5, "y": 137.5, "note": "1869年開通。英仏の戦略的要衝に"}, {"name": "カラチ／デリー", "x": 425.0, "y": 165.5, "note": "1947年インド・パキスタン分離独立"}], "arrows": ["M 100,50 L 140,115", "M 90,35 L 252.5,137.5 L 450,190"]}, {"id": 7, "year": "現代（21世紀）", "title": "⑧ 現代のイスラム世界：約20億人の多様な広がり", "subtitle": "「イスラム＝中東・アラブ」だけではない！最大人口圏はアジア", "summary": "現在、世界のムスリム人口は約20億人（世界人口の約4分の1）に達します。意外に見落とされがちですが、アラブ人が占める割合は約2割にとどまり、ムスリム人口の上位4カ国はインドネシア・パキスタン・インド・バングラデシュとすべてアジア圏。中東・アフリカ・アジア・欧米にまたがる極めて多様な文化圏となっています。", "key_points": ["世界最大のムスリム人口国はインドネシア（約2.3億人）。アラブ人は全体の約20%前後", "スンナ派が約85〜90%、シーア派が約10〜15%（イラン・イラク・バーレーン等で多数派）", "石油・天然ガス資源だけでなく、ハラール経済・イスラム金融・テック分野でも存在感が拡大", "1400年前のアラビア半島の一都市から始まった共同体が、地球規模の文明圏へ発展"], "territories": [{"name": "中東・北アフリカ（MENA：発祥地・アラブ＆イラン・トルコ）", "color": "#1b365d", "info": "メッカ巡礼やアラビア語文化の中心。イラン・トルコなど非アラブ大国も擁する。", "d": "M 40,125 L 142.5,105 L 252.5,134.0 L 235,85 L 310,85 L 400,105 L 400,162.5 L 385,180 L 315,225 L 280,180 L 250,180 L 140,180 L 15,180 Z"}, {"name": "南アジア・中央アジア（パキスタン・バングラデシュ・インド・中央アジア）", "color": "#d96b27", "info": "世界最大のムスリム人口密集地帯。南アジアだけで世界のムスリムの約3割を占める。", "d": "M 365,70 L 460,75 L 480,115 L 550,165 L 530,180 L 480,175 L 440,165 L 400,160 L 365,100 Z"}, {"name": "東南アジア（インドネシア・マレーシア・ブルネイ）", "color": "#1d7a74", "info": "インドネシアは単独で世界最大のムスリム人口国。海洋交易を通じて平和的に広まった。", "d": "M 565,260 L 615,260 L 680,260 L 715,300 L 665,335 L 610,325 L 565,275 Z"}, {"name": "サブサハラ・西アフリカ（ナイジェリア・セネガル・マリ等）", "color": "#b45309", "info": "サハラ交易とインド洋沿岸交易を通じて定着。現在も人口増加が著しい地域。", "d": "M 5,210 L 165,205 L 315,235 L 300,300 L 140,260 L 25,245 Z"}], "cities": [{"name": "メッカ（巡礼の中心）", "x": 289.0, "y": 183.0, "note": "毎年数百万人規模のハッジ（大巡礼）が集う"}, {"name": "ジャカルタ（インドネシア）", "x": 624.0, "y": 321.0, "note": "世界最大のムスリム人口国の首都"}, {"name": "イスラマバード／ダッカ", "x": 455.5, "y": 121.5, "note": "南アジアの巨大ムスリム人口圏"}, {"name": "イスタンブル", "x": 235.0, "y": 85.0, "note": "欧州とアジアを結ぶ現代の大都市"}], "arrows": []}];
+
+let curEra = 0;
+let showTrades = false;
+let playTimer = null;
+
+function openTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function initBaseMap() {
+  const landG = document.getElementById('layer-land');
+  landG.innerHTML = Object.values(LAND).map(d =>
+    `<path d="${d}" fill="#eef2f6" stroke="#b6c6d8" stroke-width="1"/>`
+  ).join('');
+
+  const seaG = document.getElementById('layer-seas');
+  seaG.innerHTML = Object.values(SEAS).map(d =>
+    `<path d="${d}" fill="#d8eaf8" stroke="#b6c6d8" stroke-width="0.9"/>`
+  ).join('');
+
+  const trG = document.getElementById('layer-trades');
+  trG.innerHTML = ROUTES.map(r =>
+    `<path d="${r.d}" fill="none" stroke="${r.color}" stroke-width="2.4" stroke-dasharray="6 4" opacity="0.88"/>`
+  ).join('');
+
+  const qWrap = document.getElementById('era-quick-btns');
+  qWrap.innerHTML = ERAS.map((e, i) =>
+    `<button class="btn ${i===0?'active-mode':'secondary'}" id="eb-${i}" style="padding:5px 9px;font-size:0.79rem;" onclick="setEra(${i})">${e.year}</button>`
+  ).join('');
+}
+
+function setEra(idx) {
+  curEra = Math.max(0, Math.min(ERAS.length - 1, idx));
+  document.getElementById('era-slider').value = curEra;
+  ERAS.forEach((_, i) => {
+    document.getElementById('eb-' + i).className = i === curEra ? 'btn active-mode' : 'btn secondary';
+  });
+
+  const e = ERAS[curEra];
+  document.getElementById('era-year').textContent = e.year;
+  document.getElementById('era-title').textContent = e.title;
+  document.getElementById('era-subtitle').textContent = e.subtitle;
+  document.getElementById('era-summary').textContent = e.summary;
+  document.getElementById('era-points').innerHTML = e.key_points.map(p => `<li>${p}</li>`).join('');
+
+  // Render Territories
+  const tG = document.getElementById('layer-territories');
+  tG.innerHTML = e.territories.map((t, i) =>
+    `<path class="terr-path" d="${t.d}" fill="${t.color}" fill-opacity="0.48" stroke="${t.color}" stroke-width="1.6" onclick="showTerrInfo(${i})"/>`
+  ).join('');
+
+  // Render Expansion Arrows
+  const aG = document.getElementById('layer-arrows');
+  aG.innerHTML = e.arrows.map(d =>
+    `<path d="${d}" fill="none" stroke="#b45309" stroke-width="2.2" stroke-dasharray="4 3" marker-end="url(#arr)" opacity="0.85"/>`
+  ).join('');
+
+  // Render Cities
+  const cG = document.getElementById('layer-cities');
+  cG.innerHTML = e.cities.map((c, i) => `
+    <g class="city-dot" onclick="showCityInfo(${i})">
+      <circle cx="${c.x}" cy="${c.y}" r="5" fill="#c0392b" stroke="#fff" stroke-width="1.8"/>
+      <rect x="${c.x + 7}" y="${c.y - 10}" width="${Math.max(48, c.name.length * 10 + 10)}" height="16" rx="3" fill="rgba(255,255,255,0.9)" stroke="#cbd5e1" stroke-width="0.7"/>
+      <text x="${c.x + 12}" y="${c.y + 1.5}" font-size="9.5" font-weight="700" fill="#1b365d">${c.name}</text>
+    </g>
+  `).join('');
+
+  // Legend
+  document.getElementById('map-legend').innerHTML = e.territories.map((t, i) =>
+    `<span class="legend-item" onclick="showTerrInfo(${i})"><span class="legend-swatch" style="background:${t.color};"></span>${t.name}</span>`
+  ).join('');
+
+  document.getElementById('map-click-detail').innerHTML =
+    `<strong>${e.title}：</strong>地図上の色付きエリアや赤い都市ピンをクリックすると、個別の解説が表示されます。`;
+}
+
+function showTerrInfo(i) {
+  const t = ERAS[curEra].territories[i];
+  document.getElementById('map-click-detail').innerHTML =
+    `<span class="badge accent">勢力・地域</span> <strong>${t.name}</strong><br>${t.info}`;
+}
+function showCityInfo(i) {
+  const c = ERAS[curEra].cities[i];
+  document.getElementById('map-click-detail').innerHTML =
+    `<span class="badge teal">主要都市</span> <strong>${c.name}</strong>：${c.note}`;
+}
+function stepEra(d) {
+  setEra((curEra + d + ERAS.length) % ERAS.length);
+}
+function toggleTrades() {
+  showTrades = !showTrades;
+  document.getElementById('layer-trades').style.display = showTrades ? 'block' : 'none';
+  const b = document.getElementById('trade-btn');
+  b.textContent = `⛵ 交易路を重ねて表示：${showTrades ? 'ON' : 'OFF'}`;
+  b.className = showTrades ? 'btn active-mode' : 'btn secondary';
+}
+function togglePlay() {
+  const b = document.getElementById('play-btn');
+  if (playTimer) {
+    clearInterval(playTimer);
+    playTimer = null;
+    b.textContent = '▶ 自動再生';
+  } else {
+    b.textContent = '⏸ 停止';
+    playTimer = setInterval(() => {
+      if (curEra >= ERAS.length - 1) setEra(0);
+      else setEra(curEra + 1);
+    }, 2800);
+  }
+}
+
+// --- TAB 2: DYNASTY TREE ---
+const dynasties = [
+  { name:'正統カリフ時代 (632-661)', sect:'分裂前', cap:'メディナ', info:'選挙で選ばれた4代のカリフがアラビア半島から中東・ペルシアへ大征服を展開。第4代アリー暗殺がのちのスンナ派・シーア派分裂の起点に。' },
+  { name:'ウマイヤ朝 (661-750)', sect:'スンナ派', cap:'ダマスクス', info:'カリフ位を世襲化。大西洋岸（イベリア半島）からインダス川まで拡大した「アラブ帝国」。' },
+  { name:'アッバース朝 (750-1258)', sect:'スンナ派', cap:'バグダード', info:'非アラブ系ムスリムも平等とする「イスラム帝国」。知恵の館を中心に科学・哲学の黄金時代を築いた。' },
+  { name:'後ウマイヤ朝 (756-1031)', sect:'スンナ派', cap:'コルドバ', info:'アッバース革命を逃れたウマイヤ家の生き残りがイベリア半島に建国。欧州へのイスラム学術伝播の窓口。' },
+  { name:'ファーティマ朝 (909-1171)', sect:'シーア派', cap:'カイロ', info:'北アフリカからエジプトへ進出してカイロを建設。アッバース朝に対抗してカリフを名乗った。' },
+  { name:'セルジューク朝 (1038-1194)', sect:'スンナ派', cap:'イスファハーン等', info:'トルコ系遊牧民の王朝。1055年バグダード入城で「スルタン」称号を獲得し、政教分離の原型を作った。' },
+  { name:'マムルーク朝 (1250-1517)', sect:'スンナ派', cap:'カイロ', info:'奴隷軍人（マムルーク）の政権。モンゴル軍を撃退し、バグダード陥落後のアッバース家カリフを保護した。' },
+  { name:'オスマン帝国 (1299-1922)', sect:'スンナ派', cap:'イスタンブル', info:'アナトリアから東欧・中東・北アフリカを600年以上支配した大帝国。1453年ビザンツ帝国を滅ぼした。' },
+  { name:'サファヴィー朝 (1501-1736)', sect:'シーア派', cap:'イスファハーン', info:'イラン高原を統一しシーア派（十二イマーム派）を国教化。現代イランの宗教的・文化的基盤を形成。' },
+  { name:'ムガル帝国 (1526-1858)', sect:'スンナ派', cap:'デリー・アグラ', info:'ティムールの子孫バーブルが北インドに建国。タージ＝マハルなどインド＝イスラム文化が花開いた。' }
+];
+let curDyn = 0;
+function renderDynasties() {
+  document.getElementById('dyn-grid').innerHTML = dynasties.map((d, i) => `
+    <div class="tree-card ${i===curDyn?'active':''}" onclick="curDyn=${i};renderDynasties()">
+      <span class="badge ${d.sect==='シーア派'?'teal':'accent'}">${d.sect}</span>
+      <div style="font-weight:700;color:var(--navy);margin:4px 0 2px;">${d.name}</div>
+      <div class="small">都：${d.cap}</div>
+    </div>
+  `).join('');
+  const c = dynasties[curDyn];
+  document.getElementById('dyn-detail').innerHTML =
+    `<strong>${c.name}（${c.sect}・都：${c.cap}）</strong><br>${c.info}`;
+}
+
+// --- TAB 3: DRIVERS ---
+const drivers = [
+  '<strong>① 商業と交易ネットワーク：</strong>ムハンマド自身がメッカの商人であり、イスラム世界では商業活動が高く評価されました。陸のシルクロード・サハラ縦断交易、そして海のインド洋（ダウ船による季節風貿易）を通じて、ムスリム商人が東南アジアや西アフリカへ自然とイスラムの教えを広めました（東南アジアのイスラム化は軍事征服ではなく交易が主役です）。',
+  '<strong>② 「知恵の館」と知の連鎖：</strong>751年のタラス河畔の戦いを機に中国から製紙法が伝わると、写本・書物文化が爆発的に広がりました。バグダードの「知恵の館」ではギリシャ語・サンスクリット語の文献がアラビア語に翻訳され、代数学（algebra）・アルゴリズム（al-Khwarizmi）・光学・医学が発展し、のちにヨーロッパのルネサンスを支えました。',
+  '<strong>③ 寛容な統治とスーフィズム（神秘主義）：</strong>初期の大征服では、ユダヤ教徒やキリスト教徒（啓典の民）にジズヤ（人頭税）と引き換えに信仰の自由を認めたため、住民の激しい反発を抑えられました。また、各地の土着文化になじみやすい神秘主義教団（スーフィー）の活動も、インドや中央アジア・アフリカでの改宗を後押ししました。'
+];
+function setDriver(i) {
+  [0,1,2].forEach(k => document.getElementById('dr-' + k).className = k===i ? 'btn active-mode' : 'btn secondary');
+  document.getElementById('driver-box').innerHTML = drivers[i];
+}
+
+// --- TAB 4: QUIZ ---
+const quizList = [
+  {
+    q: 'Q1. 751年のタラス河畔の戦いでアッバース朝が唐に勝利したことで、中国からイスラム世界へ伝わり書物文化を爆発させた技術は？',
+    opts: ['羅針盤', '製紙法', '活版印刷'],
+    ans: 1,
+    exp: '<strong>製紙法</strong>がサマルカンドからバグダードへ伝わり、羊皮紙より安価で大量の本が作れるようになったことが「イスラム黄金時代」の学術発展を支えました。'
+  },
+  {
+    q: 'Q2. 10世紀に「3カリフ並立時代」を迎えたとき、エジプトのカイロを拠点としたシーア派の王朝は？',
+    opts: ['後ウマイヤ朝', 'ファーティマ朝', 'セルジューク朝'],
+    ans: 1,
+    exp: '<strong>ファーティマ朝</strong>はシーア派の王朝として北アフリカからエジプトへ進出し、カイロを建設しました。'
+  },
+  {
+    q: 'Q3. 1258年にモンゴル軍によってバグダードが陥落しアッバース朝が滅亡したあと、生き残ったカリフを保護し、さらにモンゴル軍を撃退したエジプトの王朝は？',
+    opts: ['マムルーク朝', 'オスマン帝国', 'サファヴィー朝'],
+    ans: 0,
+    exp: '<strong>マムルーク朝</strong>は1260年のアイン＝ジャールートの戦いでモンゴル軍を破り、アッバース家のカリフをカイロへ迎えました。'
+  },
+  {
+    q: 'Q4. 16世紀の「三大イスラム帝国」のうち、イラン高原を統一してシーア派（十二イマーム派）を国教とし、現在のイランの原型を作ったのは？',
+    opts: ['オスマン帝国', 'サファヴィー朝', 'ムガル帝国'],
+    ans: 1,
+    exp: '<strong>サファヴィー朝</strong>（都イスファハーン）がシーア派を国教としたことで、イランは現在まで続くシーア派の中心地となりました。'
+  },
+  {
+    q: 'Q5. 現代の世界で、ムスリム人口が最も多い国はどこ？',
+    opts: ['サウジアラビア', 'エジプト', 'インドネシア'],
+    ans: 2,
+    exp: '<strong>インドネシア</strong>（約2.3億人）が世界最大です。アラブ人は世界のムスリム全体の約2割ほどで、アジア圏が最大の人口を占めています。'
+  }
+];
+function renderQuiz() {
+  document.getElementById('quiz-area').innerHTML = quizList.map((item, i) => `
+    <div class="quiz-box">
+      <div style="font-weight:700;margin-bottom:6px;">${item.q}</div>
+      <div class="btn-row" style="margin:4px 0;">
+        ${item.opts.map((o, j) => `<button class="btn secondary" onclick="ansQuiz(${i},${j})">${o}</button>`).join('')}
+      </div>
+      <div id="qz-res-${i}"></div>
+    </div>
+  `).join('');
+}
+function ansQuiz(i, j) {
+  const ok = j === quizList[i].ans;
+  document.getElementById('qz-res-' + i).innerHTML = `<div class="callout ${ok?'teal':'danger'}" style="margin:6px 0 0;"><strong>${ok?'正解！':'惜しい！'}</strong> ${quizList[i].exp}</div>`;
+}
+
+initBaseMap();
+setEra(0);
+renderDynasties();
+setDriver(0);
+renderQuiz();
+</script>
+</body>
+</html>
